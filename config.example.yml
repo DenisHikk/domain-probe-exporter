@@ -1,0 +1,12 @@
+domains:
+  - name: "example.com"
+    # whois_server is optional; omit to let the library pick a server
+  - name: "сайт.рф"
+    whois_server: "whois.tcinet.ru"
+  - name: "example.ru"
+    whois_server: "whois.tcinet.ru"
+
+# Optional, defaults shown
+timeout: 10s
+cache_ttl: 1h
+port: "9093"
