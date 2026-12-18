@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -39,9 +40,9 @@ func LoadConfig(path string) (*Config, error) {
 		cfg.CacheTTL = time.Hour
 	}
 
-	cfg.Port = strings.TrimPrefix(strings.TrimSpace(cfg.Port), ":")
-	if cfg.Port == "" {
-		cfg.Port = "9093"
+	cfg.Port, err = normalizePort(cfg.Port)
+	if err != nil {
+		return nil, err
 	}
 
 	if err := cfg.validate(); err != nil {
@@ -70,4 +71,18 @@ func (c *Config) validate() error {
 	}
 
 	return nil
+}
+
+func normalizePort(raw string) (string, error) {
+	p := strings.TrimSpace(raw)
+	p = strings.TrimPrefix(p, ":")
+	if p == "" {
+		return "9093", nil
+	}
+
+	n, err := strconv.Atoi(p)
+	if err != nil || n < 1 || n > 65535 {
+		return "", fmt.Errorf("invalid port %q: must be an integer between 1 and 65535", raw)
+	}
+	return strconv.Itoa(n), nil
 }
