@@ -78,9 +78,18 @@ Domain names **must be unique** in the config; duplicates are rejected at startu
 go build -o domain-probe-exporter .
 ```
 
-### Run
+Or install directly from the repository:
 
 ```bash
+go install github.com/DenisHikk/domain-probe-exporter@latest
+```
+
+### Run
+
+`config.yml` is loaded from the current working directory and is not tracked in git. Create it from the example before starting:
+
+```bash
+cp config.example.yml config.yml
 ./domain-probe-exporter
 ```
 
