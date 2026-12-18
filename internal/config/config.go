@@ -32,10 +32,10 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf("parse config %q: %w", path, err)
 	}
 
-	if cfg.Timeout == 0 {
+	if cfg.Timeout <= 0 {
 		cfg.Timeout = 10 * time.Second
 	}
-	if cfg.CacheTTL == 0 {
+	if cfg.CacheTTL <= 0 {
 		cfg.CacheTTL = time.Hour
 	}
 
