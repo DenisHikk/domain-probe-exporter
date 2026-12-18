@@ -1,4 +1,4 @@
-module domain-probe-exporter
+module github.com/DenisHikk/domain-probe-exporter
 
 go 1.27.1
 

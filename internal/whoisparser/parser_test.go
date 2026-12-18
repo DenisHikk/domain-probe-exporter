@@ -1,7 +1,7 @@
 package whoisparser_test
 
 import (
-	"domain-probe-exporter/internal/whoisparser"
+	"github.com/DenisHikk/domain-probe-exporter/internal/whoisparser"
 	"testing"
 	"time"
 )

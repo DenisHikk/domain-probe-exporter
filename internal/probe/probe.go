@@ -2,9 +2,9 @@ package probe
 
 import (
 	"context"
-	"domain-probe-exporter/internal/config"
-	"domain-probe-exporter/internal/idn"
-	"domain-probe-exporter/internal/provider"
+	"github.com/DenisHikk/domain-probe-exporter/internal/config"
+	"github.com/DenisHikk/domain-probe-exporter/internal/idn"
+	"github.com/DenisHikk/domain-probe-exporter/internal/provider"
 	"sync"
 	"time"
 

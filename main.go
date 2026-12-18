@@ -2,10 +2,10 @@ package main
 
 import (
 	"context"
-	"domain-probe-exporter/internal/config"
-	"domain-probe-exporter/internal/probe"
-	"domain-probe-exporter/internal/provider"
 	"errors"
+	"github.com/DenisHikk/domain-probe-exporter/internal/config"
+	"github.com/DenisHikk/domain-probe-exporter/internal/probe"
+	"github.com/DenisHikk/domain-probe-exporter/internal/provider"
 	"net/http"
 	"os"
 	"os/signal"

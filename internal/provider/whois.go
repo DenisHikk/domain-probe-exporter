@@ -2,9 +2,9 @@ package provider
 
 import (
 	"context"
-	"domain-probe-exporter/internal/domain"
-	"domain-probe-exporter/internal/whoisparser"
 	"fmt"
+	"github.com/DenisHikk/domain-probe-exporter/internal/domain"
+	"github.com/DenisHikk/domain-probe-exporter/internal/whoisparser"
 	"time"
 
 	"github.com/likexian/whois"

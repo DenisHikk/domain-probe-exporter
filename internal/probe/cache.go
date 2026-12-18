@@ -1,7 +1,7 @@
 package probe
 
 import (
-	"domain-probe-exporter/internal/domain"
+	"github.com/DenisHikk/domain-probe-exporter/internal/domain"
 	"sync"
 	"time"
 )

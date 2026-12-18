@@ -1,8 +1,8 @@
 package whoisparser
 
 import (
-	"domain-probe-exporter/internal/domain"
 	"fmt"
+	"github.com/DenisHikk/domain-probe-exporter/internal/domain"
 	"regexp"
 	"time"
 )

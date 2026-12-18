@@ -2,7 +2,7 @@ package provider
 
 import (
 	"context"
-	"domain-probe-exporter/internal/domain"
+	"github.com/DenisHikk/domain-probe-exporter/internal/domain"
 )
 
 type Provider interface {
