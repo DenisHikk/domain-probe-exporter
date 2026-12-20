@@ -3,14 +3,16 @@ package main
 import (
 	"context"
 	"errors"
-	"github.com/DenisHikk/domain-probe-exporter/internal/config"
-	"github.com/DenisHikk/domain-probe-exporter/internal/probe"
-	"github.com/DenisHikk/domain-probe-exporter/internal/provider"
+	"flag"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/DenisHikk/domain-probe-exporter/internal/config"
+	"github.com/DenisHikk/domain-probe-exporter/internal/probe"
+	"github.com/DenisHikk/domain-probe-exporter/internal/provider"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -18,7 +20,10 @@ import (
 )
 
 func main() {
-	cfg, err := config.LoadConfig("config.yml")
+	cfgPath := flag.String("config", "config.yml", "path to YAML configuration file")
+	flag.Parse()
+
+	cfg, err := config.LoadConfig(*cfgPath)
 	if err != nil {
 		logrus.Fatalf("error while load config: %s", err)
 	}
