@@ -2,11 +2,13 @@ package probe
 
 import (
 	"context"
+	"sync"
+	"sync/atomic"
+	"time"
+
 	"github.com/DenisHikk/domain-probe-exporter/internal/config"
 	"github.com/DenisHikk/domain-probe-exporter/internal/idn"
 	"github.com/DenisHikk/domain-probe-exporter/internal/provider"
-	"sync"
-	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
@@ -18,22 +20,25 @@ const (
 )
 
 type DomainProbe struct {
-	domains   []config.DomainConfig
-	provider  provider.Provider
-	timeout   time.Duration
-	cacheTTL  time.Duration
-	cache     *DomainCache
-	createdAt *prometheus.Desc
-	expiresAt *prometheus.Desc
+	domains     []config.DomainConfig
+	provider    provider.Provider
+	timeout     time.Duration
+	cacheTTL    time.Duration
+	cache       *DomainCache
+	createdAt   *prometheus.Desc
+	expiresAt   *prometheus.Desc
+	errorsTotal *prometheus.Desc
+	errorCounts map[string]*atomic.Uint64
 }
 
 func NewDomainProbe(domains []config.DomainConfig, prov provider.Provider, timeout, cacheTTL time.Duration) *DomainProbe {
-	return &DomainProbe{
-		domains:  domains,
-		provider: prov,
-		timeout:  timeout,
-		cacheTTL: cacheTTL,
-		cache:    NewDomainCache(),
+	d := &DomainProbe{
+		domains:     domains,
+		provider:    prov,
+		timeout:     timeout,
+		cacheTTL:    cacheTTL,
+		cache:       NewDomainCache(),
+		errorCounts: make(map[string]*atomic.Uint64, len(domains)),
 		createdAt: prometheus.NewDesc(
 			"domain_created_at",
 			"Domain created at",
@@ -46,18 +51,34 @@ func NewDomainProbe(domains []config.DomainConfig, prov provider.Provider, timeo
 			[]string{"domain"},
 			nil,
 		),
+		errorsTotal: prometheus.NewDesc(
+			"domain_probe_errors_total",
+			"Total number of failed WHOIS probes",
+			[]string{"domain"},
+			nil,
+		),
 	}
+	for _, dc := range domains {
+		d.errorCounts[dc.Domain] = new(atomic.Uint64)
+	}
+	return d
 }
 
 func (d *DomainProbe) Describe(ch chan<- *prometheus.Desc) {
 	ch <- d.expiresAt
 	ch <- d.createdAt
+	ch <- d.errorsTotal
 }
 
 // Collect only reads the cache: all network I/O happens in Run, so a scrape
 // never blocks on WHOIS servers.
 func (d *DomainProbe) Collect(ch chan<- prometheus.Metric) {
 	for _, dc := range d.domains {
+		ch <- prometheus.MustNewConstMetric(
+			d.errorsTotal, prometheus.CounterValue,
+			float64(d.errorCounts[dc.Domain].Load()), dc.Domain,
+		)
+
 		info, ok := d.cache.Get(dc.Domain)
 		if !ok {
 			continue
@@ -136,6 +157,7 @@ func (d *DomainProbe) refreshDomain(ctx context.Context, dc config.DomainConfig)
 		converted, err := idn.ConvertIDNtoASCII(query)
 		if err != nil {
 			logrus.WithError(err).WithField("domain", name).Error("failed to convert IDN to ASCII")
+			d.incrementError(name)
 			return
 		}
 		query = converted
@@ -147,13 +169,21 @@ func (d *DomainProbe) refreshDomain(ctx context.Context, dc config.DomainConfig)
 	info, err := d.provider.Fetch(queryCtx, query, dc.WhoisServer)
 	if err != nil {
 		logrus.WithError(err).WithField("domain", name).Error("failed to fetch domain info")
+		d.incrementError(name)
 		return
 	}
 
 	if info.CreatedAt.IsZero() && info.ExpiresAt.IsZero() {
 		logrus.WithField("domain", name).Warn("no dates extracted from whois response")
+		d.incrementError(name)
 		return
 	}
 
 	d.cache.Set(name, *info, time.Now().Add(d.cacheTTL))
+}
+
+func (d *DomainProbe) incrementError(domain string) {
+	if counter, ok := d.errorCounts[domain]; ok {
+		counter.Add(1)
+	}
 }
