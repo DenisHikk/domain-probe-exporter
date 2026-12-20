@@ -10,6 +10,7 @@ A Prometheus exporter that collects domain registration data (creation and expir
 
 - WHOIS lookup for a configurable list of domains
 - Two Prometheus gauges: `domain_created_at` and `domain_expires_at` (both as Unix timestamps)
+- Per-domain failure counter: `domain_probe_errors_total`
 - Internationalized domain name (IDN) support — Cyrillic and other non-ASCII names are automatically converted to Punycode before the query
 - Per-domain custom WHOIS server override
 - In-memory TTL cache to avoid hammering WHOIS servers on every scrape
@@ -22,6 +23,7 @@ A Prometheus exporter that collects domain registration data (creation and expir
 |---|---|---|---|
 | `domain_created_at` | Gauge | `domain` | Domain creation date, as Unix timestamp (seconds) |
 | `domain_expires_at` | Gauge | `domain` | Domain expiration date, as Unix timestamp (seconds) |
+| `domain_probe_errors_total` | Counter | `domain` | Total number of failed WHOIS probes |
 
 The `domain` label contains the **original** domain name as written in the config — including Cyrillic, e.g. `инсайдер.рф`. Punycode is used only internally for the WHOIS query.
 
@@ -41,7 +43,7 @@ domain_expires_at < time()
 
 ## Configuration
 
-The exporter reads `config.yml` from the current working directory.
+By default the exporter reads `config.yml` from the current working directory. A different path can be passed with `--config=/path/to/config.yml`.
 
 ```yaml
 domains:
@@ -93,6 +95,12 @@ cp config.example.yml config.yml
 ./domain-probe-exporter
 ```
 
+To use another config file:
+
+```bash
+./domain-probe-exporter --config=/path/to/config.yml
+```
+
 The exporter listens on `:9093` and exposes metrics at `/metrics`.
 
 ```bash
@@ -139,8 +147,8 @@ This project is **not production-ready**. Specifically:
 
 - **Parsers cover a limited set of zones.** TCI (`.ru`, `.рф`, `.su`), UZINFOCOM (`.uz`) and a generic gTLD format (`Creation Date:` / `Registry Expiry Date:`) are supported. Domains in other zones will produce no metrics until a dedicated parser is added.
 - **No config hot-reload.** Adding or removing a domain requires a restart.
-- **Errors are only logged.** There is no `domain_probe_errors_total` counter, so a failing domain is indistinguishable from a domain that was removed from the config — Prometheus will simply see the series go stale.
-- **In-memory cache only.** The cache is lost on restart, and there is no size limit — if the domain list grows large, memory grows with it.
+- **Errors are logged and counted, but still mean missing data.** A failing domain increments `domain_probe_errors_total`, while its date gauges go stale until a refresh succeeds; the counter resets when the exporter restarts.
+- **In-memory cache only.** The cache is lost on restart and its size is bounded by the number of configured domains.
 - **No authentication or TLS.** The metrics endpoint is plain HTTP with no access control. Do not expose it to untrusted networks.
 
 ## Dependencies
